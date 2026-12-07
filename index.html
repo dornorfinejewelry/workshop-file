@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DÓRNOR workshop file</title>
+<style>
+  body { font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1a1a1a; max-width: 34rem; margin: 4rem auto; padding: 0 1.25rem; }
+  h1 { font-size: 1.4rem; font-weight: 600; margin: 0 0 .75rem; }
+  button { font: inherit; padding: .5rem 1.1rem; border: 1px solid #1a1a1a; border-radius: 6px; background: #1a1a1a; color: #fff; cursor: pointer; }
+  button:hover { background: #333; }
+  .small { color: #666; font-size: .875rem; }
+</style>
+</head>
+<body>
+<!--
+  DÓRNOR's Order book app (Shopify) links here to save a workshop file: the link carries the file after the #, which the
+  browser never sends to a server, as name=W-0001.html&file=<the file's UTF-8 bytes as base64url>. This page only reads
+  it and hands it to the browser as a download. Nothing is sent or stored anywhere.
+-->
+<h1 id="title">DÓRNOR workshop file</h1>
+<p id="message">Opening the file…</p>
+<p><button id="again" type="button" hidden>Download again</button></p>
+<p class="small" id="after" hidden>Open the file from Downloads to print it, or save it as PDF, and email the workshop. You can close this tab.</p>
+<script>
+(function () {
+  var title = document.getElementById('title');
+  var message = document.getElementById('message');
+  var again = document.getElementById('again');
+  var after = document.getElementById('after');
+  var fail = function (text) { message.textContent = text; };
+
+  var params = new URLSearchParams(location.hash.slice(1));
+  var name = params.get('name') || '';
+  var file = params.get('file') || '';
+  if (!/^W-\d{4,}\.html$/.test(name) || !/^[A-Za-z0-9_-]+$/.test(file)) {
+    fail('This link holds no workshop file. Open the batch in Order book and click its Download link.');
+    return;
+  }
+
+  var bytes;
+  try {
+    var binary = atob(file.replace(/-/g, '+').replace(/_/g, '/'));
+    bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (e) {
+    fail('The file in this link is damaged. Open the batch in Order book and click its Download link again.');
+    return;
+  }
+
+  var url = URL.createObjectURL(new Blob([bytes], { type: 'text/html' }));
+  var save = function () {
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  document.title = name;
+  title.textContent = name;
+  message.textContent = name + ' is downloading to your Downloads folder. If it didn’t, click Download again.';
+  again.hidden = false;
+  after.hidden = false;
+  again.addEventListener('click', save);
+  save();
+})();
+</script>
+</body>
+</html>
